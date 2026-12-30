@@ -523,9 +523,11 @@ function importFormResponses() {
       return;
     }
     var text = r.question.slice(0, MAX_TEXT);
+    var name = /anonymous/i.test(r.shoutout) ? 'Anonymous listener' : formName_(r.nameOrHandle) || 'Google Form listener';
     var meta = {
-      name: /anonymous/i.test(r.shoutout) ? 'Anonymous listener' : 'Google Form listener',
-      contact: r.contact.slice(0, 120) || undefined,
+      name: name,
+      // Keep what they typed (handles, links) when the name shown leaves some of it out.
+      contact: (r.contact || (r.nameOrHandle !== name ? r.nameOrHandle : '')).slice(0, 120) || undefined,
       kind: 'question',
       dest: 'upcoming',
       episodeId: FORM_EPISODE.id,
@@ -578,6 +580,7 @@ function formRows_(csv) {
   var time = reader(/^timestamp/);
   var question = reader(/^what.?s your question/);
   var contact = reader(/^contact/);
+  var nameOrHandle = reader(/^name/); // the form used to ask this; the column is still in the sheet
   var why = reader(/^why does this matter/);
   var shoutout = reader(/shoutout/);
   if (!time.found || !question.found) {
@@ -597,11 +600,22 @@ function formRows_(csv) {
       date: parseStamp_(stamp, dayFirst, i + 2),
       question: q,
       contact: contact(row),
+      nameOrHandle: nameOrHandle(row),
       why: why(row),
       shoutout: shoutout(row),
     });
   });
   return out;
+}
+
+/** "Name: Ada Obi LinkedIn: ada-obi" to "Ada Obi": just the name, without the links after it. */
+function formName_(s) {
+  var name = s
+    .replace(/^name\s*:\s*/i, '')
+    .split(/\n|https?:|\b(?:linkedin|instagram|twitter|ig|x)\b\s*[:.\/]/i)[0]
+    .replace(/[\s.,;:|(-]+$/, '')
+    .trim();
+  return (name || s).slice(0, 80);
 }
 
 /** "9/27/2026 17:04:05" (or day first, or year first) in the script's time zone. */
