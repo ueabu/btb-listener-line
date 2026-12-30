@@ -144,6 +144,7 @@ export default function Board({ hostKey, onLogout }: Props) {
   const title = segKey === LWIT ? "Last Week in Tech" : episodes.find((e) => e.id === segKey)?.title ?? "Episode";
 
   async function playClip(id: string) {
+    if (clips?.find((c) => c.id === id)?.media === "text") return;
     // Videos play in Drive's player inside the row; nothing to download first.
     if (clips?.find((c) => c.id === id)?.media === "video") {
       setCurrentId(null);

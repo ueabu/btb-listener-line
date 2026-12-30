@@ -8,6 +8,9 @@ export const KINDS: { id: Kind; label: string; plural: string }[] = [
 ];
 
 export const MAX_SECONDS = 120;
+/** Written questions. Keep in step with Code.gs. */
+export const MAX_TEXT = 2000;
+export const MAX_WHY = 1000;
 export const LWIT = "lwit";
 
 export interface Episode {
@@ -19,10 +22,11 @@ export interface Episode {
   active: boolean;
 }
 
-/** Details sent with every clip, audio or video. */
+/** Details sent with every submission. */
 export interface SubmissionMeta {
   name: string;
-  email?: string;
+  /** Email or social handle. */
+  contact?: string;
   summary?: string;
   kind: Kind;
   dest: Dest;
@@ -51,20 +55,36 @@ export interface VideoSubmission extends SubmissionMeta {
   origin: string;
 }
 
-/** A stored clip, as returned by `list`. */
+/** A written question or thought. The server works out its read-aloud time. */
+export interface TextSubmission extends Omit<SubmissionMeta, "durationSec"> {
+  text: string;
+  why?: string;
+}
+
+/** A stored clip or written question, as returned by `list`. */
 export interface Clip {
   id: string;
   name: string;
+  /** Email or social handle. */
+  contact?: string;
+  /** Older clips only; newer ones use `contact`. */
   email?: string;
   summary?: string;
+  /** Written questions only. */
+  text?: string;
+  /** Why it matters to the listener (written questions only). */
+  why?: string;
+  /** Their answer to the old Google Form's shoutout question (imported questions only). */
+  shoutout?: string;
   kind: Kind;
   dest: Dest;
   episodeId?: string;
   /** Missing on clips from before video uploads; treat as audio. */
-  media?: "audio" | "video";
+  media?: "audio" | "video" | "text";
   mimeType?: string;
   /** Audio pulled out of a video (older clips only). */
   fromVideo?: boolean;
+  /** For written questions, the estimated time to read them aloud. */
   durationSec: number;
   source: "listener" | "host";
   createdAt: string;

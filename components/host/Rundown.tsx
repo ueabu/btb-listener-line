@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { dur, tc } from "@/lib/format";
+import { headline } from "@/lib/text";
 import { budgetPct, showNotes, type Slot } from "@/lib/rundown";
 import { KINDS, type SegmentState } from "@/lib/types";
 import s from "./host.module.css";
@@ -72,13 +73,13 @@ export default function Rundown({ title, seg, slots, total, onChange }: Props) {
               </select>{" "}
               target
             </span>
-            <span>{slots.length} clip{slots.length === 1 ? "" : "s"}</span>
+            <span>{slots.length} item{slots.length === 1 ? "" : "s"}</span>
           </div>
         </div>
       </div>
 
       {slots.length === 0 ? (
-        <p className={s.slotNote}>Shortlist clips from the inbox and they&apos;ll line up here.</p>
+        <p className={s.slotNote}>Shortlist from the inbox and they&apos;ll line up here.</p>
       ) : (
         <ol className={s.slots}>
           {slots.map((sl, i) => (
@@ -110,10 +111,10 @@ export default function Rundown({ title, seg, slots, total, onChange }: Props) {
               <span className={s.slotT}>
                 <b>
                   {sl.clip.name}
-                  {sl.clip.summary ? ` · ${sl.clip.summary}` : ""}
+                  {headline(sl.clip) ? ` · ${headline(sl.clip)}` : ""}
                 </b>
                 <span>
-                  {dur(sl.clip.durationSec)} clip{sl.discussion ? ` + ${dur(sl.discussion)} talk` : ""}
+                  {dur(sl.clip.durationSec)} {sl.clip.media === "text" ? "read" : "clip"}{sl.discussion ? ` + ${dur(sl.discussion)} talk` : ""}
                 </span>
               </span>
               <span className="chip kind">{KINDS.find((k) => k.id === sl.clip.kind)?.label}</span>
@@ -147,7 +148,7 @@ export default function Rundown({ title, seg, slots, total, onChange }: Props) {
         </ol>
       )}
 
-      <p className={s.slotNote}>Timecodes add each clip plus the talk time after it. Intros default to no talk, everything else to a minute.</p>
+      <p className={s.slotNote}>Timecodes add each clip, or the estimated time to read a written question aloud, plus the talk time after it. Intros default to no talk, everything else to a minute.</p>
       <button type="button" className={s.export} onClick={copy} disabled={!slots.length}>
         {copied ? "Copied" : "Copy rundown for show notes"}
       </button>

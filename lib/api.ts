@@ -1,4 +1,5 @@
-import type { BoardState, Clip, Episode, Submission, SubmissionMeta, VideoSubmission } from "./types";
+import { readSeconds } from "./text";
+import type { BoardState, Clip, Episode, Submission, SubmissionMeta, TextSubmission, VideoSubmission } from "./types";
 
 const URL_ = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL ?? "";
 /** With no Apps Script configured, a local in-browser mock stands in so the UI can be developed. */
@@ -46,6 +47,7 @@ export const api = {
   getEpisodes: () => call<Episode[]>("getEpisodes"),
   /** Hosts pass their key so the script skips the listener spam checks. */
   submit: (s: Submission, key?: string) => call<{ id: string }>("submit", { submission: s, key }),
+  submitText: (s: TextSubmission, key?: string) => call<{ id: string }>("submitText", { submission: s, key }),
   list: (key: string) => call<HostData>("list", { key }),
   clip: (key: string, id: string) => call<{ audio: string }>("clip", { key, id }),
   /** Saves unless the stored board is newer than `base`; then returns the stored one with conflict=true. */
@@ -169,9 +171,22 @@ async function mock(action: string, p: Record<string, unknown>): Promise<unknown
       if (!hostKey && s.elapsedMs < 3000) throw new ApiError("That was quick. Give it another go.", "spam");
       const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       d.clips.unshift({
-        id, name: s.name, email: s.email, summary: s.summary, kind: s.kind, dest: s.dest, episodeId: s.episodeId,
+        id, name: s.name, contact: s.contact, summary: s.summary, kind: s.kind, dest: s.dest, episodeId: s.episodeId,
         media: "audio", fromVideo: s.fromVideo, durationSec: s.durationSec, source: s.source, createdAt: new Date().toISOString(),
         size: Math.round((s.audio.length * 3) / 4), audio: s.audio,
+      });
+      persist();
+      return { id };
+    }
+    case "submitText": {
+      const s = p.submission as TextSubmission;
+      if (s.website) throw new ApiError("Rejected.", "spam");
+      if (!hostKey && s.elapsedMs < 3000) throw new ApiError("That was quick. Give it another go.", "spam");
+      const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      d.clips.unshift({
+        id, name: s.name, contact: s.contact, kind: s.kind, dest: s.dest, episodeId: s.episodeId,
+        media: "text", text: s.text, why: s.why, durationSec: readSeconds(s.text), source: s.source,
+        createdAt: new Date().toISOString(), size: s.text.length, audio: "",
       });
       persist();
       return { id };
@@ -193,7 +208,7 @@ async function mock(action: string, p: Record<string, unknown>): Promise<unknown
       mockTickets.delete(p.ticket as string);
       const m = t.meta;
       d.clips.unshift({
-        id: p.ticket as string, name: m.name, email: m.email, summary: m.summary, kind: m.kind, dest: m.dest, episodeId: m.episodeId,
+        id: p.ticket as string, name: m.name, contact: m.contact, summary: m.summary, kind: m.kind, dest: m.dest, episodeId: m.episodeId,
         media: "video", mimeType: t.mimeType, durationSec: m.durationSec, source: m.source, createdAt: new Date().toISOString(),
         size: t.size, url: URL.createObjectURL(t.file), audio: "",
       });
