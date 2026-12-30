@@ -15,6 +15,7 @@ In **Project Settings → Script Properties**, add:
 | --- | --- |
 | `HOST_KEY` | The `/host` password, in plain text. |
 | `NOTIFY_EMAIL` | Where new-clip emails go. For more than one address, separate them with commas, e.g. `you@x.com,ope@x.com`. |
+| `FORM_SHEET_ID` | *(Optional.)* Only for [importing the old Google Form answers](#import-the-old-google-form-answers). |
 | `FOLDER_ID` | *(Optional.)* The ID of an existing Drive folder, taken from its URL. Leave it empty and the next step creates one. |
 
 ## 3. Run setup once
@@ -61,11 +62,25 @@ curl -sL -H 'Content-Type: text/plain' -d '{"action":"list"}' "$NEXT_PUBLIC_APPS
 # {"ok":false,"error":"Wrong password.","code":"unauthorized"}
 ```
 
+## Import the old Google Form answers
+Do this once version 4 is deployed and the site with written questions is live.
+
+1. In the form, open **Responses → View in Sheets** and copy the sheet's full URL (with the responses tab open).
+2. In the script's **Project Settings → Script Properties**, set `FORM_SHEET_ID` to that URL.
+3. In the editor, select `importFormResponses` and click **Run**. The log shows how many answers were added.
+4. On `/host`, choose **Archived · Google Form questions**. Listeners don't see this episode.
+5. In the form, turn off **Accepting responses** and set the closed message to point to the Listener Line. Then run the import once more to catch late answers.
+
+Running it again is safe: rows already imported are skipped, unless you deleted their file in Drive. If it runs out of time, run it again to continue. Dates are read in the script's time zone.
+
+## Written questions
+Each one is a `.txt` file in `clips/`. The board reads the file's description, not its contents, so editing the text in Drive doesn't change the board.
+
 ## Video uploads
 - Videos go straight from the listener's browser to the `clips/` folder. Only sites in `ALLOWED_ORIGINS` (the Fly site and `http://localhost:3000`) can do this. To allow another site, add a comma-separated `ALLOWED_ORIGINS` Script Property.
 - If someone starts a video upload and never finishes it, a file can be left in `clips/` with no description. The board ignores these, and you can delete them in Drive.
 - **Storage:** videos are large (often 100–500 MB each). A free Google account has 15 GB, so clear out old videos in Drive now and then, or add storage.
 
 ## Limits
-- Anti-spam covers: a hidden honeypot field, at least 3s between opening the page and sending, 2:00 max, ~3 MB max for audio and 1 GB for video, an MP3 header check for audio, a size and type check for video, and at most 20 listener clips per 10 minutes across everyone.
+- Anti-spam covers: a hidden honeypot field, at least 3s between opening the page and sending, 2,000 characters max for written questions, 2:00 max for clips, ~3 MB max for audio and 1 GB for video, an MP3 header check for audio, a size and type check for video, and at most 20 listener submissions per 10 minutes across everyone.
 - Apps Script quotas on a free Gmail account: roughly 100 emails/day and 6 minutes per call. That's plenty here.

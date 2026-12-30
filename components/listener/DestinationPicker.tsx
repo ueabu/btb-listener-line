@@ -34,7 +34,7 @@ export default function DestinationPicker({ dest, episodeId, episodes, onChange 
               <b>An upcoming episode</b>
               <span className={s.tag}>Planned</span>
             </span>
-            <span>Pick a topic we&apos;re recording soon and we&apos;ll play it in that episode.</span>
+            <span>Pick a topic we&apos;re recording soon and we&apos;ll use it in that episode.</span>
           </button>
         )}
         {dest === "upcoming" && hasUpcoming && <EpisodeDropdown episodes={episodes!} episodeId={episodeId} onPick={(id) => onChange("upcoming", id)} />}
@@ -55,7 +55,7 @@ function EpisodeDropdown({ episodes, episodeId, onPick }: PickerProps) {
   return (
     <div className={s.episodePick}>
       <label className={s.pickLabel} htmlFor="episode">
-        <span className="eyebrow">Recording for</span>
+        <span className="eyebrow">For the episode</span>
         <select id="episode" value={ep.id} onChange={(e) => onPick(e.target.value)}>
           {episodes.map((e) => (
             <option key={e.id} value={e.id}>

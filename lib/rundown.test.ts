@@ -27,6 +27,12 @@ describe("buildSlots", () => {
     const { slots, total } = buildSlots(clips, seg);
     expect(showNotes("LWIT", slots, total)).toBe("LWIT · listener segment (00:09)\n\n00:00  amara · Intro (0:09)");
   });
+
+  it("marks written questions as read aloud and uses the text as the summary", () => {
+    const written: Clip = { ...clip("tobi", "question", 12), media: "text", text: "How do you\nset budgets?" };
+    const { slots, total } = buildSlots([written], { ...emptySegment(), order: ["tobi"] });
+    expect(showNotes("LWIT", slots, total)).toContain("00:00  tobi · Question (0:12 read) · How do you set budgets?");
+  });
 });
 
 describe("budgetPct", () => {

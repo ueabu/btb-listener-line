@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import type { UploadProgress as Progress } from "@/lib/api";
 import { mb, timeLeft } from "@/lib/format";
-import type { Stage } from "@/lib/send";
+import type { Stage, Take } from "@/lib/send";
 import s from "./listener.module.css";
 
 interface Props {
-  video: boolean;
+  media: Take["kind"];
   stage: Stage;
   progress: Progress | null;
   /** When the upload step began, for the time-left estimate. */
@@ -19,11 +19,15 @@ interface Props {
   onBack?: () => void;
 }
 
-const STEPS: Record<"video" | "audio", { id: Stage; label: string }[]> = {
+const STEPS: Record<Take["kind"], { id: Stage; label: string }[]> = {
   video: [
     { id: "checking", label: "Checking" },
     { id: "uploading", label: "Uploading" },
     { id: "finishing", label: "Finishing" },
+    { id: "done", label: "Done" },
+  ],
+  text: [
+    { id: "uploading", label: "Sending" },
     { id: "done", label: "Done" },
   ],
   audio: [
@@ -33,9 +37,10 @@ const STEPS: Record<"video" | "audio", { id: Stage; label: string }[]> = {
   ],
 };
 
-export default function UploadProgress({ video, stage, progress, uploadStart, error, onCancel, onRetry, onBack }: Props) {
-  const steps = STEPS[video ? "video" : "audio"];
-  const current = steps.findIndex((st) => st.id === stage);
+export default function UploadProgress({ media, stage, progress, uploadStart, error, onCancel, onRetry, onBack }: Props) {
+  const video = media === "video";
+  const steps = STEPS[media];
+  const current = Math.max(0, steps.findIndex((st) => st.id === stage));
   const pct = progress && progress.total ? Math.min(100, Math.floor((progress.loaded / progress.total) * 100)) : 0;
   const showBar = video && stage === "uploading"; // also shown (red) when the upload step failed
 
@@ -50,7 +55,7 @@ export default function UploadProgress({ video, stage, progress, uploadStart, er
 
   // Screen readers hear the step and every 10%, not every progress event.
   const spoken = error
-    ? `Upload failed. ${error}`
+    ? `Sending failed. ${error}`
     : `${steps[current]?.label ?? ""}${showBar ? ` ${Math.floor(pct / 10) * 10}%` : ""}`;
 
   return (
@@ -86,7 +91,7 @@ export default function UploadProgress({ video, stage, progress, uploadStart, er
       {error ? (
         <p className={s.uploadError}>{error}</p>
       ) : stage !== "done" ? (
-        <p className={s.note}>{video ? "Keep this page open until it's done." : "Sending your clip…"}</p>
+        <p className={s.note}>{video ? "Keep this page open until it's done." : media === "text" ? "Sending what you wrote…" : "Sending your clip…"}</p>
       ) : null}
 
       <span className="sr-only" role="status" aria-live="polite">
@@ -100,7 +105,7 @@ export default function UploadProgress({ video, stage, progress, uploadStart, er
             <button type="button" className="btn btn-ghost" onClick={onBack}>Back to the form</button>
           </>
         ) : (
-          onCancel && stage !== "done" && stage !== "finishing" && (
+          onCancel && media !== "text" && stage !== "done" && stage !== "finishing" && (
             <button type="button" className="btn btn-ghost" onClick={onCancel}>{video ? "Cancel upload" : "Cancel"}</button>
           )
         )}

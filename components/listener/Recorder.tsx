@@ -7,27 +7,34 @@ import { usePlayer } from "@/components/usePlayer";
 import { startRecording, type Recording } from "@/lib/audio/record";
 import { toMp3 } from "@/lib/audio/process";
 import { dur, kb, tc } from "@/lib/format";
-import type { AudioTake, Take, VideoTake } from "@/lib/send";
+import type { AudioTake, MediaTake, VideoTake } from "@/lib/send";
 import { MAX_SECONDS } from "@/lib/types";
 import { inspectVideo } from "@/lib/video";
 import s from "./listener.module.css";
 
-type Tab = "record" | "audio" | "video";
+export type Tab = "write" | "record" | "audio" | "video";
+
+const TABS: Record<Tab, string> = { write: "Write", record: "Record", audio: "Audio file", video: "Video file" };
 type Phase = "idle" | "recording" | "processing" | "ready";
 
-const ACCEPT: Record<Exclude<Tab, "record">, string> = {
+const ACCEPT: Record<"audio" | "video", string> = {
   audio: "audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac",
   video: "video/*,.mp4,.mov,.webm,.m4v",
 };
 
 interface Props {
-  take: Take | null;
-  onTake: (t: Take | null) => void;
+  tab: Tab;
+  onTab: (t: Tab) => void;
+  take: MediaTake | null;
+  onTake: (t: MediaTake | null) => void;
+  /** Intros are read aloud, so they can't be written. */
+  canWrite: boolean;
+  /** The Write tab's fields. */
+  children: React.ReactNode;
   disabled?: boolean;
 }
 
-export default function Recorder({ take, onTake, disabled }: Props) {
-  const [tab, setTab] = useState<Tab>("record");
+export default function Recorder({ tab, onTab, take, onTake, canWrite, children, disabled }: Props) {
   const [phase, setPhase] = useState<Phase>(take ? "ready" : "idle");
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -36,6 +43,15 @@ export default function Recorder({ take, onTake, disabled }: Props) {
   const rec = useRef<Recording | null>(null);
 
   useEffect(() => () => rec.current?.cancel(), []);
+
+  // The open tab, readable after an await. Null once the form is gone.
+  const openTab = useRef<Tab | null>(null);
+  useEffect(() => {
+    openTab.current = tab;
+    return () => {
+      openTab.current = null;
+    };
+  }, [tab]);
 
   async function processAudio(blob: Blob, fileName?: string) {
     setPhase("processing");
@@ -70,7 +86,10 @@ export default function Recorder({ take, onTake, disabled }: Props) {
   async function start() {
     setError(null);
     try {
-      rec.current = await startRecording(() => void stop());
+      const r = await startRecording(() => void stop());
+      // The mic prompt can be answered after switching to another tab: don't record out of sight.
+      if (openTab.current !== "record") return r.cancel();
+      rec.current = r;
       setElapsed(0);
       setPhase("recording");
     } catch (e) {
@@ -107,26 +126,28 @@ export default function Recorder({ take, onTake, disabled }: Props) {
 
   return (
     <fieldset className={s.field} disabled={disabled}>
-      <legend className={s.label}>Record it</legend>
-      <div className={s.tabs} role="tablist" aria-label="How to add your clip">
-        {(["record", "audio", "video"] as Tab[]).map((t) => (
+      <legend className={s.label}>Your question or thought</legend>
+      <div className={s.tabs} role="tablist" aria-label="How to send it">
+        {(Object.keys(TABS) as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
             role="tab"
             aria-selected={tab === t}
-            disabled={busy}
+            disabled={busy || (t === "write" && !canWrite)}
             onClick={() => {
-              setTab(t);
+              onTab(t);
               if (phase !== "ready") setError(null);
             }}
           >
-            {t === "record" ? "Record" : t === "audio" ? "Audio file" : "Video file"}
+            {TABS[t]}
           </button>
         ))}
       </div>
 
-      {phase === "ready" && take ? (
+      {tab === "write" ? (
+        children
+      ) : phase === "ready" && take ? (
         take.kind === "video" ? <VideoReady take={take} onReset={reset} /> : <Ready take={take} onReset={reset} />
       ) : phase === "processing" ? (
         <div className={s.recorder} aria-live="polite">
@@ -154,7 +175,7 @@ export default function Recorder({ take, onTake, disabled }: Props) {
         <FilePick kind={tab} onFile={(f) => pickFile(f, tab)} />
       )}
 
-      {error && <div className="error" role="alert">{error}</div>}
+      {error && tab !== "write" && <div className="error" role="alert">{error}</div>}
       {tab === "video" && phase !== "ready" && (
         <p className={s.note}>
           Want to be seen too? Send a video, up to {dur(MAX_SECONDS)} long. We may use it on the podcast, YouTube, and in social clips.

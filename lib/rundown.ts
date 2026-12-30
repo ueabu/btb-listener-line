@@ -1,5 +1,6 @@
 import type { Clip, SegmentState } from "./types";
 import { dur, tc } from "./format";
+import { headline } from "./text";
 
 export interface Slot {
   clip: Clip;
@@ -38,9 +39,10 @@ export function budgetPct(total: number, target: number): number {
 const KIND_LABEL = { question: "Question", thought: "Thought", intro: "Intro" } as const;
 
 export function showNotes(title: string, slots: Slot[], total: number): string {
-  const lines = slots.map(
-    (s) =>
-      `${tc(s.start)}  ${s.clip.name} · ${KIND_LABEL[s.clip.kind]} (${dur(s.clip.durationSec)})${s.clip.summary ? ` · ${s.clip.summary}` : ""}`,
-  );
+  const lines = slots.map(({ clip, start }) => {
+    const about = headline(clip);
+    const length = `${dur(clip.durationSec)}${clip.media === "text" ? " read" : ""}`;
+    return `${tc(start)}  ${clip.name} · ${KIND_LABEL[clip.kind]} (${length})${about ? ` · ${about}` : ""}`;
+  });
   return [`${title} · listener segment (${tc(total)})`, "", ...lines].join("\n");
 }

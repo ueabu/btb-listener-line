@@ -38,7 +38,7 @@ legend.label { margin-bottom: 8px; }
 .script { background: var(--ground); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
 .script p { margin: 0; font-size: 14px; font-style: italic; }
 
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ground); border-radius: 10px; padding: 3px; gap: 3px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--ground); border-radius: 10px; padding: 3px; gap: 3px; }
 .tabs button { border: 0; background: transparent; border-radius: 8px; padding: 8px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
 .tabs button:disabled { opacity: .5; }
@@ -75,6 +75,12 @@ legend.label { margin-bottom: 8px; }
 .checking { display: flex; align-items: center; gap: 10px; }
 .checking :global(.spinner) { width: 18px; height: 18px; border-width: 2px; }
 .videoPreview { width: 100%; max-height: 360px; border-radius: 10px; background: #000; display: block; }
+
+.write { display: grid; gap: 16px; margin-top: 6px; }
+.nudge { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; }
+.nudge p { margin: 0; font-size: 13.5px; line-height: 1.45; flex: 1 1 240px; }
+.nudge button { padding: 8px 12px; font-size: 13px; }
+.twoNote { grid-column: 1 / -1; }
 
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); cursor: pointer; }

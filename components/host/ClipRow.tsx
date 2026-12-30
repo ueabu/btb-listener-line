@@ -2,6 +2,7 @@
 
 import Waveform from "@/components/Waveform";
 import { dur } from "@/lib/format";
+import { isEmail } from "@/lib/text";
 import { KINDS, type Clip, type Episode } from "@/lib/types";
 import type { Loaded } from "./Board";
 import s from "./host.module.css";
@@ -36,6 +37,8 @@ function placeholder(id: string): number[] {
 
 export default function ClipRow({ clip, episodes, shortlisted, passed, loaded, loading, videoOpen, playing, progress, ...on }: Props) {
   const isVideo = clip.media === "video";
+  const isText = clip.media === "text";
+  const contact = clip.contact ?? clip.email;
   const active = isVideo ? videoOpen : playing;
   const kind = KINDS.find((k) => k.id === clip.kind)?.label ?? clip.kind;
   const destLabel = clip.dest === "lwit" ? "Last Week in Tech" : episodes.find((e) => e.id === clip.episodeId)?.title ?? "Upcoming";
@@ -43,24 +46,31 @@ export default function ClipRow({ clip, episodes, shortlisted, passed, loaded, l
 
   return (
     <div className={`${s.clip} ${passed ? s.passed : ""}`}>
-      <button
+      {isText ? <span className={s.written} aria-hidden="true">&ldquo;</span> : <button
         type="button"
         className={`${s.play} ${loading ? s.loading : active ? s.pause : ""}`}
         aria-label={isVideo ? `${videoOpen ? "Close" : "Watch"} ${clip.name}'s video` : `${playing ? "Pause" : "Play"} ${clip.name}`}
         aria-expanded={isVideo ? videoOpen : undefined}
         onClick={on.onPlay}
-      />
+      />}
       <div className={s.clipMain}>
         <div className={s.clipLine}>
           <span className={s.who}>{clip.name}</span>
           <span className="chip kind">{kind}</span>
           <span className={`chip ${clip.dest === "lwit" ? "lwit" : "upc"}`}>{destLabel}</span>
           {isVideo && <span className="chip upc">Video</span>}
+          {isText && <span className="chip upc">Written</span>}
           {clip.fromVideo && <span className="chip video">from video</span>}
           {clip.source === "host" && <span className="chip video">added by host</span>}
         </div>
         {clip.summary && <div className={s.clipQ}>{clip.summary}</div>}
-        {!isVideo && (
+        {clip.text && <p className={s.clipText}>{clip.text}</p>}
+        {clip.why && (
+          <p className={s.clipWhy}>
+            <b>Why it matters:</b> {clip.why}
+          </p>
+        )}
+        {!isVideo && !isText && (
           <button
             type="button"
             className={s.miniBtn}
@@ -75,11 +85,12 @@ export default function ClipRow({ clip, episodes, shortlisted, passed, loaded, l
         )}
         <div className={s.meta}>
           <span>{when.format(new Date(clip.createdAt))}</span>
-          {clip.email && <a href={`mailto:${clip.email}`}>{clip.email}</a>}
+          {contact && (isEmail(contact) ? <a href={`mailto:${contact.trim()}`}>{contact}</a> : <span>{contact}</span>)}
+          {clip.shoutout && <span>Shoutout: {clip.shoutout}</span>}
         </div>
       </div>
       <div className={s.clipSide}>
-        <span className={`${s.dur} mono`}>{dur(clip.durationSec)}</span>
+        <span className={`${s.dur} mono`}>{dur(clip.durationSec)}{isText && " read"}</span>
         <div className={s.acts}>
           <button type="button" className={s.shortlist} aria-pressed={shortlisted} onClick={on.onToggleShortlist}>
             {shortlisted ? "Shortlisted" : "Shortlist"}
